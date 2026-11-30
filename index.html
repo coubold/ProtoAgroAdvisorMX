@@ -87,6 +87,37 @@ h1{font-size:21px;font-weight:800;color:var(--navy);letter-spacing:-.01em}
 .vis.gapv{color:var(--red)}
 .lnk{color:var(--bbva-blue);font-weight:600;text-decoration:none;white-space:nowrap}
 .lnk:hover{text-decoration:underline}
+.bandeja{margin-bottom:18px;border-color:rgba(25,115,184,.35)}
+.bj-hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.bj-hd h2{font-size:17px;font-weight:800;color:var(--navy)}
+.bj-count{font-size:12.5px;font-weight:700;color:var(--bbva-blue);background:var(--soft);padding:3px 10px;border-radius:20px}
+.bj-sub{font-size:12.5px;color:var(--txt-2);margin-bottom:14px;line-height:1.5}
+.caso{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:10px;padding:14px 16px;margin-top:10px;background:#fff;transition:opacity .25s}
+.caso.mod{border-left-color:var(--amber)}
+.caso.mod .caso-gar{color:#8a5a00}
+.caso.done{background:var(--surface-2);border-left-color:var(--green)}
+.caso-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.caso-rank{font-size:12px;font-weight:800;color:var(--txt-3)}
+.caso-id{font-weight:800;color:var(--navy);font-size:13.5px}
+.caso-meta{font-size:12px;color:var(--txt-2)}
+.caso-gar{margin-left:auto;font-size:13px;font-weight:800;color:var(--red);white-space:nowrap}
+.caso-why{font-size:13.5px;color:var(--txt);margin:8px 0 10px;line-height:1.5}
+.caso-sug{font-size:12.5px;color:var(--navy);background:var(--soft);border-radius:8px;padding:9px 12px;line-height:1.5;margin-bottom:10px}
+.caso-sug b{color:var(--bbva)}
+.caso-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bt{border:1px solid var(--line-2);background:#fff;color:var(--navy);border-radius:8px;padding:8px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.bt:hover{border-color:var(--bbva-blue)}
+.bt.pri{background:var(--bbva);border-color:var(--bbva);color:#fff}
+.bt.pri:hover{background:var(--navy)}
+.bt:focus-visible{outline:2px solid var(--bbva-light);outline-offset:2px}
+.caso-act .lnk{margin-left:auto;font-size:12.5px}
+.descartar{display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.descartar.on{display:flex}
+.descartar select{border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;font-size:12.5px;font-family:inherit;background:#fff}
+.caso-res{font-size:13px;color:var(--txt);line-height:1.5}
+.caso-res b{color:var(--green)}
+.caso-res .undo{background:none;border:none;color:var(--bbva-blue);font-weight:700;cursor:pointer;font-family:inherit;font-size:12.5px;padding:0 4px}
+.bj-fin{font-size:13.5px;color:var(--green);font-weight:700;margin-top:12px}
 .foot{font-size:11.5px;color:var(--txt-3);line-height:1.55;font-style:italic;margin-top:18px;max-width:900px}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
 @media(max-width:640px){.wrap{padding:16px 14px 32px}.kpis{grid-template-columns:1fr 1fr}header{padding:11px 14px}#map{height:300px}}
@@ -146,6 +177,9 @@ h1{font-size:21px;font-weight:800;color:var(--navy);letter-spacing:-.01em}
 <div class="wrap">
   <h1>Cartera FIRA · corrida de noviembre 2026</h1>
   <p class="lead">Cada mes se contrasta el avance de cada predio contra lo financiado. Los desvíos definen las visitas dirigidas; la <b>muestra normativa se mantiene</b>. La evaluación del crédito y los informes normativos los emite el banco.</p>
+
+  <div class="card bandeja" id="bandeja"></div>
+
 
   <div class="kpis" id="kpis"></div>
 
@@ -226,6 +260,7 @@ const PACKS={
   'sorgo-temporal':{n:'temporal',costo:8200},'frijol-riego-oi':{n:'riego · O-I',costo:16000},'garbanzo-oi':{n:'riego · O-I',costo:13500},
   'cartamo-oi':{n:'riego · O-I',costo:9000},'cebada-riego':{n:'maltera · riego',costo:14000}
 };
+const ROT={'maiz-riego':'trigo','maiz-riego-cons':'cebada','maiz-temporal':'sorgo','maiz-riego-oi':'frijol','trigo-riego':'maíz','sorgo-riego':'trigo','sorgo-temporal':'maíz','frijol-riego-oi':'maíz','garbanzo-oi':'maíz','cartamo-oi':'trigo','cebada-riego':'sorgo'};
 const ESC={ // escenario que se le pasa al informe para que muestre lo mismo
   ok:{est:'ok',lbl:'En línea',gap:'—'},
   siembra:{est:'mod',lbl:'Desvío moderado',gap:'Siembra fuera de la ventana del paquete'},
@@ -303,7 +338,8 @@ function render(){
   const lista=CARTERA.filter(f).sort((a,b)=>orden[estado(a).est]-orden[estado(b).est]||b.monto*b.gar-a.monto*a.gar);
   document.getElementById('rows').innerHTML=lista.map(c=>{
     const e=estado(c), d=conDesvio(c);
-    const vis=d&&c.muestra?'Muestra + desvío':(d?'Dirigida por desvío':(c.muestra?'Muestra normativa':'—'));
+    let vis=d&&c.muestra?'Muestra + desvío':(d?'Dirigida por desvío':(c.muestra?'Muestra normativa':'—'));
+    if(DEC[c.id])vis=DEC[c.id].tabla;
     return `<tr>
       <td><span class="idc">${c.id}</span><span class="rfc">${c.rfc}</span></td>
       <td>${c.reg}</td>
@@ -320,6 +356,68 @@ function render(){
 document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');FILTRO=b.dataset.f;render();
 });
+// ===== bandeja: casos priorizados y próximo paso sugerido =====
+const DEC={};
+const HORA=()=>new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+// prioridad = garantía en juego ponderada por gravedad del desvío
+const prioridad=c=>c.monto*c.gar/100*(ESC[c.esc].est==='crit'?1:0.5);
+const CASOS=CARTERA.filter(conDesvio)
+  .sort((a,b)=>prioridad(b)-prioridad(a))
+  .slice(0,5);
+function porque(c){
+  const g=money(c.monto*c.gar/100);
+  if(c.esc==='cult')return `Se financió ${c.cult.toLowerCase()} y en el predio se detecta ${ROT[c.pack.id]}. ${g} de garantía FIRA en juego.`;
+  if(c.esc==='sup')return `La superficie activa es menor a las ${c.ha} ha financiadas. ${g} de garantía FIRA en juego.`;
+  return `La siembra quedó fuera de la ventana del paquete. ${g} de garantía FIRA en juego.`;
+}
+function sugerencia(c){
+  if(c.esc==='siembra')return {acc:'aclaracion',txt:'Pedir aclaración al cliente: un desfase de siembra suele tener explicación (lluvias, resiembra, disponibilidad de agua) y no amerita visita todavía.'};
+  if(c.muestra)return {acc:'visita',txt:'Programar visita dirigida: ya está en la muestra normativa, así que se suma este punto a esa visita sin agregar otra.'};
+  return {acc:'visita',txt:c.esc==='cult'?'Programar visita dirigida: un cultivo distinto al financiado es el caso que más expone la garantía.':'Programar visita dirigida para medir la superficie realmente sembrada.'};
+}
+const ACC={visita:'Programar visita dirigida',aclaracion:'Pedir aclaración al cliente'};
+function renderBandeja(){
+  const pend=CASOS.filter(c=>!DEC[c.id]).length;
+  const user=(window.DEMO_USER&&DEMO_USER.nombre)||'el usuario';
+  document.getElementById('bandeja').innerHTML=`
+    <div class="bj-hd"><h2>Para revisar hoy</h2><span class="bj-count">${pend} de ${CASOS.length} pendientes</span></div>
+    <div class="bj-sub">Los desvíos con más garantía FIRA en juego, ponderados por gravedad. AgroAdvisor sugiere el próximo paso; la decisión es tuya y queda registrada.</div>
+    ${CASOS.map((c,i)=>{
+      const e=ESC[c.esc], d=DEC[c.id], sg=sugerencia(c);
+      if(d)return `<div class="caso done"><div class="caso-top"><span class="caso-rank">${i+1}</span><span class="caso-id">${c.id}</span><span class="caso-meta">${c.cult} · ${c.reg}</span></div>
+        <div class="caso-res" style="margin-top:6px"><b>✓ ${d.lbl}</b> · ${user} · ${d.hora}${d.extra?'<br>'+d.extra:''} <button class="undo" onclick="deshacer('${c.id}')">Deshacer</button></div></div>`;
+      return `<div class="caso ${e.est}">
+        <div class="caso-top"><span class="caso-rank">${i+1}</span><span class="caso-id">${c.id}</span><span class="caso-meta">${c.cult} · ${c.pack.n} · ${c.reg} · ${c.ha} ha</span><span class="caso-gar">${e.lbl}</span></div>
+        <div class="caso-why">${porque(c)}</div>
+        <div class="caso-sug"><b>Sugerido:</b> ${sg.txt}</div>
+        <div class="caso-act">
+          <button class="bt ${sg.acc==='visita'?'pri':''}" onclick="decidir('${c.id}','visita')">Programar visita dirigida</button>
+          <button class="bt ${sg.acc==='aclaracion'?'pri':''}" onclick="decidir('${c.id}','aclaracion')">Pedir aclaración al cliente</button>
+          <button class="bt" onclick="document.getElementById('ds-${c.id}').classList.toggle('on')">Descartar</button>
+          <a class="lnk" href="${linkInforme(c)}" target="_blank" rel="noopener">Ver informe</a>
+        </div>
+        <div class="descartar" id="ds-${c.id}">
+          <select id="dm-${c.id}"><option value="">— motivo —</option><option>Ya visitado este ciclo</option><option>Predio mal ubicado</option><option>Cambio de cultivo autorizado por el banco</option><option>Superficie ajustada en el crédito</option><option>Otro</option></select>
+          <button class="bt" onclick="descartar('${c.id}')">Confirmar descarte</button>
+        </div>
+      </div>`;}).join('')}
+    ${pend===0?'<div class="bj-fin">Bandeja al día. Las decisiones quedan en el historial de cada crédito.</div>':''}`;
+}
+function decidir(id,acc){
+  const c=CARTERA.find(x=>x.id===id), sg=sugerencia(c);
+  DEC[id]={hora:HORA(),lbl:ACC[acc]+(sg.acc===acc?' (sugerido)':' (distinto a lo sugerido)'),
+    tabla:acc==='visita'?'Visita programada':'Aclaración pedida',
+    extra:acc==='visita'?`El informe pre-visita queda listo para el perito. <a class="lnk" href="${linkInforme(c)}" target="_blank" rel="noopener">Abrir</a>`:'Queda en espera hasta la respuesta del cliente; si no responde en 15 días, vuelve a la bandeja.'};
+  renderBandeja();render();
+}
+function descartar(id){
+  const m=document.getElementById('dm-'+id).value;
+  if(!m){document.getElementById('dm-'+id).focus();return;}
+  DEC[id]={hora:HORA(),lbl:'Descartado: '+m.toLowerCase(),tabla:'Descartado',extra:'El motivo se usa para ajustar la priorización de los próximos meses.'};
+  renderBandeja();render();
+}
+function deshacer(id){delete DEC[id];renderBandeja();render();}
+renderBandeja();
 render();
 
 // ===== mapa =====
@@ -338,7 +436,7 @@ if(window.L){
 }
 
 // ===== login simulado (sesión del navegador, compartida entre las dos páginas) =====
-const DEMO_USER={id:'MX10482',nombre:'Mariana Ortega',area:'Seguimiento Central · BBVA México',ini:'MO'};
+var DEMO_USER={id:'MX10482',nombre:'Mariana Ortega',area:'Seguimiento Central · BBVA México',ini:'MO'};
 function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){return null;}}
 function pintarUsuario(){
   const u=DEMO_USER, box=document.querySelector('.hdr-right');
